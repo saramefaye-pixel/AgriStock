@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<!--
+    AgriStock — Application Web Complète
+    =====================================
+    Pages : Inventaire | Mouvements | Statistiques | Catégories | Alertes
+    API   : GET/POST/DELETE /api/produits — POST /api/mouvements — GET /api/stats
+    Style : Thème clair naturel, typographie Fraunces + DM Sans
+-->
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>AgriStock — Inventaire Agricole</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════════ */
+:root{
+  --g50:#f0fdf4;--g100:#dcfce7;--g200:#bbf7d0;--g400:#4ade80;
+  --g500:#22c55e;--g600:#16a34a;--g700:#15803d;--g800:#166534;
+  --a50:#fffbeb;--a100:#fef3c7;--a400:#fbbf24;--a600:#d97706;
+  --r50:#fef2f2;--r400:#f87171;--r600:#dc2626;
+  --b50:#eff6ff;--b400:#60a5fa;--b600:#2563eb;
+  --v50:#f5f3ff;--v600:#7c3aed;
+  --bg:#f8fafc;--surf:#fff;--surf2:#f9fafb;
+  --bdr:#e5e7eb;--bdr2:#d1fae5;
+  --tx:#111827;--tx2:#374151;--tm:#9ca3af;
+  --sh0:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --sh1:0 4px 14px rgba(0,0,0,.08),0 2px 6px rgba(0,0,0,.05);
+  --sh2:0 12px 40px rgba(0,0,0,.12),0 4px 12px rgba(0,0,0,.08);
+  --r:12px;--rl:18px;
+  --ff:'DM Sans',sans-serif;--fh:'Fraunces',serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--ff);background:var(--bg);color:var(--tx);min-height:100vh;display:flex;font-size:14.5px}
+
+/* ═══════════════════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════════════════ */
+.sidebar{
+  width:250px;min-height:100vh;background:var(--surf);
+  border-right:1px solid var(--bdr);display:flex;flex-direction:column;
+  padding:1.5rem 1rem;gap:1.5rem;position:sticky;top:0;height:100vh;
+  flex-shrink:0;box-shadow:2px 0 10px rgba(0,0,0,.04);
+}
+.logo{display:flex;align-items:center;gap:.85rem;padding:.25rem .5rem}
+.logo-icon{
+  width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
+  font-size:1.4rem;flex-shrink:0;
+  background:linear-gradient(135deg,var(--g700),var(--g400));
+  box-shadow:0 4px 14px rgba(22,163,74,.35);
+}
+.logo-name{font-family:var(--fh);font-size:1.35rem;color:var(--g700);line-height:1.1}
+.logo-tag{font-size:.68rem;color:var(--tm);font-weight:500}
+.nav-lbl{font-size:.62rem;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--tm);padding:0 .75rem;margin-bottom:.35rem}
+.nav-group{display:flex;flex-direction:column;gap:.1rem}
+.nav-link{
+  display:flex;align-items:center;gap:.7rem;padding:.65rem .85rem;
+  border-radius:9px;text-decoration:none;color:var(--tx2);
+  font-weight:600;font-size:.88rem;cursor:pointer;border:none;
+  background:transparent;width:100%;text-align:left;
+  transition:background .15s,color .15s;position:relative;
+}
+.nav-link:hover{background:var(--g50);color:var(--g700)}
+.nav-link.active{background:var(--g100);color:var(--g700)}
+.nav-ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:1rem;flex-shrink:0;background:transparent;transition:background .15s}
+.nav-link.active .nav-ico{background:var(--g600);filter:invert(1)brightness(10)}
+.nav-badge{margin-left:auto;background:var(--a400);color:#fff;font-size:.65rem;font-weight:800;padding:.1rem .5rem;border-radius:999px;min-width:20px;text-align:center}
+.sidebar-ft{margin-top:auto}
+
+/* ═══════════════════════════════════════════════════
+   MAIN
+═══════════════════════════════════════════════════ */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.page{display:none;flex-direction:column;padding:1.75rem 2rem;gap:1.25rem;overflow-y:auto;flex:1}
+.page.active{display:flex}
+
+/* Page header */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.ph-eye{font-size:.7rem;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--g600);margin-bottom:.15rem}
+.ph-title{font-family:var(--fh);font-size:1.9rem;color:var(--tx);line-height:1.15}
+.ph-title span{color:var(--g600)}
+.ph-meta{font-size:.78rem;color:var(--tm);margin-top:.2rem}
+.ph-actions{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:.45rem;padding:.6rem 1.2rem;border-radius:var(--r);font-family:var(--ff);font-weight:700;font-size:.85rem;cursor:pointer;border:none;transition:transform .13s,box-shadow .18s,filter .18s}
+.btn:hover{filter:brightness(1.07);box-shadow:var(--sh1)}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--g600);color:#fff;box-shadow:0 3px 12px rgba(22,163,74,.3)}
+.btn-amber{background:var(--a400);color:#fff}
+.btn-red{background:var(--r600);color:#fff}
+.btn-outline{background:var(--surf);color:var(--tx2);border:1.5px solid var(--bdr)}
+.btn-ghost{background:var(--g50);color:var(--g700);border:1.5px solid var(--g200)}
+.btn-sm{padding:.4rem .85rem;font-size:.8rem}
+
+/* ═══════════════════════════════════════════════════
+   KPI CARDS
+═══════════════════════════════════════════════════ */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
+.kpi{
+  background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);
+  padding:1.3rem 1.4rem;display:flex;flex-direction:column;gap:.3rem;
+  box-shadow:var(--sh0);transition:transform .2s,box-shadow .2s;
+  animation:fadeUp .4s ease both;position:relative;overflow:hidden;
+}
+.kpi::after{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--kc,var(--g600));border-radius:var(--r) var(--r) 0 0}
+.kpi:hover{transform:translateY(-2px);box-shadow:var(--sh1)}
+.kpi-ico{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-size:1.1rem;background:var(--kb,var(--g50));margin-bottom:.15rem}
+.kpi-lbl{font-size:.7rem;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--tm)}
+.kpi-val{font-family:var(--fh);font-size:2rem;color:var(--kc,var(--g700));line-height:1.1;font-weight:700}
+.kpi-sub{font-size:.76rem;color:var(--tm)}
+
+/* ═══════════════════════════════════════════════════
+   TOOLBAR
+═══════════════════════════════════════════════════ */
+.toolbar{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:.9rem 1.1rem;box-shadow:var(--sh0)}
+.sw{position:relative;flex:1;min-width:200px}
+.si{position:absolute;left:.8rem;top:50%;transform:translateY(-50%);color:var(--tm);pointer-events:none}
+.search{width:100%;padding:.58rem .9rem .58rem 2.2rem;background:var(--bg);border:1.5px solid var(--bdr);border-radius:8px;color:var(--tx);font-family:var(--ff);font-size:.88rem;outline:none;transition:border-color .18s,box-shadow .18s}
+.search::placeholder{color:var(--tm)}
+.search:focus{border-color:var(--g600);box-shadow:0 0 0 3px rgba(22,163,74,.1)}
+.fsel{padding:.58rem .9rem;background:var(--bg);border:1.5px solid var(--bdr);border-radius:8px;color:var(--tx);font-family:var(--ff);font-size:.85rem;cursor:pointer;outline:none}
+.fsel:focus{border-color:var(--g600)}
+
+/* ═══════════════════════════════════════════════════
+   TABLE CARD
+═══════════════════════════════════════════════════ */
+.tcard{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);box-shadow:var(--sh0);overflow:hidden;animation:fadeUp .45s ease .08s both}
+.thead2{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.6rem;padding:1rem 1.4rem;border-bottom:1px solid var(--bdr);background:var(--surf2)}
+.ttitle{font-family:var(--fh);font-size:.98rem;font-weight:700}
+.chips{display:flex;gap:.4rem;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;padding:.22rem .7rem;border-radius:999px;font-size:.73rem;font-weight:700}
+.cg{background:var(--g100);color:var(--g700)}
+.ca{background:var(--a50);color:var(--a600)}
+.cr{background:var(--r50);color:var(--r600)}
+.cb{background:var(--b50);color:var(--b600)}
+.cv{background:var(--v50);color:var(--v600)}
+.ce{background:#fef9ec;color:#b45309}
+table{width:100%;border-collapse:collapse}
+thead th{padding:.78rem 1rem;text-align:left;font-size:.7rem;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--tm);background:var(--surf2);border-bottom:1px solid var(--bdr);cursor:pointer;user-select:none;white-space:nowrap;transition:color .15s}
+thead th:hover{color:var(--g700)}
+tbody tr{border-bottom:1px solid #f3f4f6;transition:background .13s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:#fafffe}
+tbody tr.alert-row{background:var(--a50)}
+tbody tr.alert-row:hover{background:#fef3c7}
+tbody tr.danger-row{background:var(--r50)}
+td{padding:.82rem 1rem;font-size:.87rem;vertical-align:middle}
+.ref-tag{font-family:'Courier New',monospace;font-size:.77rem;font-weight:700;background:var(--g50);color:var(--g700);border:1px solid var(--g200);padding:.22rem .6rem;border-radius:6px}
+.pname{font-weight:600}
+.qty-ok{font-weight:800;color:var(--g600)}
+.qty-warn{font-weight:800;color:var(--a600)}
+.qty-bad{font-weight:800;color:var(--r600)}
+.bar-wrap{display:flex;align-items:center;gap:.5rem}
+.bar{width:60px;height:5px;background:#e5e7eb;border-radius:999px;overflow:hidden;flex-shrink:0}
+.bar-f{height:100%;border-radius:999px;background:var(--g400);transition:width .3s}
+.bar-f.warn{background:var(--a400)}
+.bar-f.bad{background:var(--r400)}
+.bar-lbl{font-size:.72rem;color:var(--tm)}
+.act-btns{display:flex;gap:.35rem}
+.ico-btn{width:30px;height:30px;border:1.5px solid var(--bdr);background:var(--surf);border-radius:7px;display:grid;place-items:center;cursor:pointer;font-size:.82rem;color:var(--tm);transition:all .15s}
+.ico-btn:hover.del{border-color:var(--r600);color:var(--r600);background:var(--r50)}
+.ico-btn:hover.mov{border-color:var(--g600);color:var(--g600);background:var(--g50)}
+.ico-btn:hover.edt{border-color:var(--b600);color:var(--b600);background:var(--b50)}
+.empty-td{text-align:center;padding:3rem 1rem;color:var(--tm)}
+.empty-ico{font-size:2.5rem;display:block;margin-bottom:.6rem}
+
+/* ═══════════════════════════════════════════════════
+   HISTORIQUE MOUVEMENTS
+═══════════════════════════════════════════════════ */
+.mov-type-e{background:var(--g100);color:var(--g700);padding:.2rem .6rem;border-radius:6px;font-size:.75rem;font-weight:700}
+.mov-type-s{background:var(--r50);color:var(--r600);padding:.2rem .6rem;border-radius:6px;font-size:.75rem;font-weight:700}
+
+/* ═══════════════════════════════════════════════════
+   STATS
+═══════════════════════════════════════════════════ */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}
+.stat-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:1.25rem 1.4rem;box-shadow:var(--sh0)}
+.stat-title{font-family:var(--fh);font-size:1rem;font-weight:700;margin-bottom:1rem;color:var(--tx)}
+.stat-row{display:flex;align-items:center;gap:.75rem;padding:.55rem 0;border-bottom:1px solid #f3f4f6}
+.stat-row:last-child{border-bottom:none}
+.stat-name{flex:1;font-size:.85rem;font-weight:600;color:var(--tx)}
+.stat-bar-wrap{flex:1.5;display:flex;align-items:center;gap:.5rem}
+.stat-bar{flex:1;height:8px;background:#f3f4f6;border-radius:999px;overflow:hidden}
+.stat-bar-f{height:100%;border-radius:999px;background:var(--g400)}
+.stat-num{font-size:.82rem;font-weight:700;color:var(--tx2);width:40px;text-align:right}
+
+/* ═══════════════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════════════ */
+.overlay{position:fixed;inset:0;background:rgba(17,24,39,.45);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity .22s}
+.overlay.open{opacity:1;pointer-events:auto}
+.modal{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rl);padding:1.8rem 2rem;width:min(500px,94vw);max-height:90vh;overflow-y:auto;box-shadow:var(--sh2);transform:translateY(20px) scale(.98);transition:transform .26s cubic-bezier(.34,1.56,.64,1)}
+.overlay.open .modal{transform:translateY(0) scale(1)}
+.modal-hd{display:flex;align-items:center;gap:.8rem;margin-bottom:1.5rem}
+.modal-hd-ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;flex-shrink:0}
+.modal-title{font-family:var(--fh);font-size:1.2rem;font-weight:700}
+.modal-sub{font-size:.78rem;color:var(--tm)}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+.fg-g{display:flex;flex-direction:column;gap:.38rem}
+.fg-g.full{grid-column:1/-1}
+.fg-lbl{font-size:.72rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--tx2)}
+.fg-lbl em{color:var(--r600);font-style:normal;margin-left:.2rem}
+.fi,.fs,.ft{padding:.6rem .85rem;background:var(--bg);border:1.5px solid var(--bdr);border-radius:8px;color:var(--tx);font-family:var(--ff);font-size:.88rem;outline:none;transition:border-color .18s,box-shadow .18s}
+.fi:focus,.fs:focus,.ft:focus{border-color:var(--g600);box-shadow:0 0 0 3px rgba(22,163,74,.1)}
+.ft{resize:vertical;min-height:75px}
+.mdiv{border:none;border-top:1px solid var(--bdr);margin:1.3rem 0 1.1rem}
+.mft{display:flex;gap:.65rem;justify-content:flex-end}
+
+/* Alerte produit dans modal mouvement */
+.prod-info-box{background:var(--g50);border:1px solid var(--g200);border-radius:8px;padding:.75rem 1rem;font-size:.85rem;margin-bottom:.5rem}
+.prod-info-box strong{color:var(--g700)}
+
+/* ═══════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════ */
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--surf);border-left:4px solid var(--g600);padding:.85rem 1.3rem;border-radius:var(--r);font-weight:600;font-size:.87rem;box-shadow:var(--sh2);transform:translateX(calc(100% + 2rem));transition:transform .3s cubic-bezier(.34,1.56,.64,1);z-index:200;max-width:310px;display:flex;align-items:center;gap:.65rem}
+.toast.show{transform:translateX(0)}
+.toast.err{border-color:var(--r600)}
+.toast.warn{border-color:var(--a400)}
+
+/* ═══════════════════════════════════════════════════
+   ALERTES PAGE
+═══════════════════════════════════════════════════ */
+.alert-list{display:flex;flex-direction:column;gap:.75rem}
+.alert-item{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:1rem 1.25rem;display:flex;align-items:center;gap:1rem;box-shadow:var(--sh0);transition:transform .15s}
+.alert-item:hover{transform:translateX(4px)}
+.alert-item.critical{border-left:4px solid var(--r600)}
+.alert-item.warning{border-left:4px solid var(--a400)}
+.alert-ico2{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:1.2rem;flex-shrink:0}
+.alert-body{flex:1}
+.alert-name{font-weight:700;font-size:.95rem}
+.alert-detail{font-size:.8rem;color:var(--tm);margin-top:.15rem}
+.alert-action{flex-shrink:0}
+
+/* ═══════════════════════════════════════════════════
+   CATEGORIES PAGE
+═══════════════════════════════════════════════════ */
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem}
+.cat-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:1.25rem;box-shadow:var(--sh0);display:flex;flex-direction:column;gap:.5rem;transition:transform .2s,box-shadow .2s}
+.cat-card:hover{transform:translateY(-2px);box-shadow:var(--sh1)}
+.cat-card-ico{font-size:2rem;margin-bottom:.25rem}
+.cat-card-name{font-family:var(--fh);font-size:1.05rem;font-weight:700}
+.cat-card-count{font-size:.82rem;color:var(--tm)}
+.cat-card-val{font-size:.85rem;font-weight:700;color:var(--g600)}
+
+/* ═══════════════════════════════════════════════════
+   LOADING
+═══════════════════════════════════════════════════ */
+.spinner{display:inline-block;width:18px;height:18px;border:2.5px solid var(--g200);border-top-color:var(--g600);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+.kpi:nth-child(1){animation-delay:.04s}
+.kpi:nth-child(2){animation-delay:.09s}
+.kpi:nth-child(3){animation-delay:.14s}
+.kpi:nth-child(4){animation-delay:.19s}
+
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--g400)}
+
+@media(max-width:840px){
+  .sidebar{display:none}
+  .page{padding:1rem}
+  .fg{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ SIDEBAR ═══════════ -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">🌾</div>
+    <div><div class="logo-name">AgriStock</div><div class="logo-tag">Magasin Agricole</div></div>
+  </div>
+  <nav>
+    <div class="nav-lbl">Menu principal</div>
+    <div class="nav-group">
+      <button class="nav-link active" onclick="goPage('inventaire')">
+        <div class="nav-ico">📦</div>Inventaire
+      </button>
+      <button class="nav-link" onclick="goPage('mouvements')">
+        <div class="nav-ico">🔄</div>Mouvements
+      </button>
+      <button class="nav-link" onclick="goPage('stats')">
+        <div class="nav-ico">📊</div>Statistiques
+      </button>
+      <button class="nav-link" onclick="goPage('categories')">
+        <div class="nav-ico">🏷️</div>Catégories
+      </button>
+      <button class="nav-link" onclick="goPage('alertes')">
+        <div class="nav-ico">🔔</div>Alertes stock
+        <span class="nav-badge" id="navBadge">0</span>
+      </button>
+    </div>
+  </nav>
+  <div class="sidebar-ft">
+    <div class="nav-group">
+      <button class="nav-link" onclick="goPage('parametres')">
+        <div class="nav-ico">⚙️</div>Paramètres
+      </button>
+    </div>
+  </div>
+</aside>
+
+<!-- ═══════════ PAGES ═══════════ -->
+<main class="main">
+
+<!-- ── PAGE INVENTAIRE ── -->
+<div class="page active" id="page-inventaire">
+  <div class="ph">
+    <div>
+      <div class="ph-eye">Gestion de stock</div>
+      <h1 class="ph-title">Inventaire <span>Agricole</span></h1>
+      <p class="ph-meta" id="lastUpdate">Chargement…</p>
+    </div>
+    <div class="ph-actions">
+      <button class="btn btn-outline" onclick="exportCSV()">⬇ Exporter CSV</button>
+      <button class="btn btn-primary" onclick="openAddModal()">＋ Ajouter produit</button>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi" style="--kc:var(--g700);--kb:var(--g50)">
+      <div class="kpi-ico">📦</div>
+      <div class="kpi-lbl">Total produits</div>
+      <div class="kpi-val" id="kpiTotal">—</div>
+      <div class="kpi-sub">références actives</div>
+    </div>
+    <div class="kpi" style="--kc:var(--b600);--kb:var(--b50)">
+      <div class="kpi-ico">💰</div>
+      <div class="kpi-lbl">Valeur totale</div>
+      <div class="kpi-val" id="kpiValeur">—</div>
+      <div class="kpi-sub">FCFA en stock</div>
+    </div>
+    <div class="kpi" style="--kc:var(--a600);--kb:var(--a50)">
+      <div class="kpi-ico">⚠️</div>
+      <div class="kpi-lbl">Alertes stock</div>
+      <div class="kpi-val" id="kpiAlertes">—</div>
+      <div class="kpi-sub">produits sous le seuil</div>
+    </div>
+    <div class="kpi" style="--kc:var(--v600);--kb:var(--v50)">
+      <div class="kpi-ico">🏷️</div>
+      <div class="kpi-lbl">Catégories</div>
+      <div class="kpi-val" id="kpiCats">—</div>
+      <div class="kpi-sub">familles de produits</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="sw">
+      <span class="si">🔍</span>
+      <input type="text" class="search" id="searchInv" placeholder="Rechercher produit, référence, catégorie…" oninput="filterInv()"/>
+    </div>
+    <select class="fsel" id="catFilterInv" onchange="filterInv()">
+      <option value="">Toutes catégories</option>
+    </select>
+    <select class="fsel" id="stockFilterInv" onchange="filterInv()">
+      <option value="">Tout le stock</option>
+      <option value="danger">🔴 Épuisé / Critique</option>
+      <option value="warn">🟡 Stock bas</option>
+      <option value="ok">🟢 Stock normal</option>
+    </select>
+    <button class="btn btn-outline btn-sm" onclick="resetInv()">✕ Effacer</button>
+  </div>
+
+  <div class="tcard">
+    <div class="thead2">
+      <div class="ttitle">Liste des produits</div>
+      <div class="chips">
+        <span class="chip cg" id="invCount">0 produit(s)</span>
+        <span class="chip ca" id="invAlerts" style="display:none"></span>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr>
+          <th onclick="sortInv(0)">Réf. ↕</th>
+          <th onclick="sortInv(1)">Produit ↕</th>
+          <th onclick="sortInv(2)">Catégorie</th>
+          <th onclick="sortInv(3)" style="text-align:center">Qté ↕</th>
+          <th>Unité</th>
+          <th onclick="sortInv(5)" style="text-align:right">Prix ↕</th>
+          <th>Stock</th>
+          <th>Actions</th>
+        </tr></thead>
+        <tbody id="invBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ── PAGE MOUVEMENTS ── -->
+<div class="page" id="page-mouvements">
+  <div class="ph">
+    <div>
+      <div class="ph-eye">Entrées & Sorties</div>
+      <h1 class="ph-title">Mouvements <span>de Stock</span></h1>
+      <p class="ph-meta">Historique des 50 derniers mouvements</p>
+    </div>
+    <div class="ph-actions">
+      <button class="btn btn-ghost" onclick="openMovModal(null,'ENTREE')">📥 Entrée stock</button>
+      <button class="btn btn-amber" onclick="openMovModal(null,'SORTIE')">📤 Sortie stock</button>
+    </div>
+  </div>
+
+  <div class="tcard">
+    <div class="thead2">
+      <div class="ttitle">Historique des mouvements</div>
+      <button class="btn btn-outline btn-sm" onclick="loadMouvements()">↺ Actualiser</button>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr>
+          <th>Date</th>
+          <th>Produit</th>
+          <th>Type</th>
+          <th style="text-align:center">Quantité</th>
+          <th>Unité</th>
+          <th>Motif</th>
+        </tr></thead>
+        <tbody id="movBody"><tr><td colspan="6" class="empty-td"><span class="spinner"></span></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ── PAGE STATISTIQUES ── -->
+<div class="page" id="page-stats">
+  <div class="ph">
+    <div>
+      <div class="ph-eye">Analyse</div>
+      <h1 class="ph-title">Statistiques <span>& Rapports</span></h1>
+    </div>
+    <button class="btn btn-outline" onclick="loadStats()">↺ Actualiser</button>
+  </div>
+  <div class="stat-grid" id="statGrid">
+    <div style="text-align:center;padding:2rem;color:var(--tm)"><span class="spinner"></span></div>
+  </div>
+</div>
+
+<!-- ── PAGE CATEGORIES ── -->
+<div class="page" id="page-categories">
+  <div class="ph">
+    <div>
+      <div class="ph-eye">Organisation</div>
+      <h1 class="ph-title">Catégories <span>de Produits</span></h1>
+    </div>
+  </div>
+  <div class="cat-grid" id="catGrid">
+    <div style="text-align:center;padding:2rem;color:var(--tm)"><span class="spinner"></span></div>
+  </div>
+</div>
+
+<!-- ── PAGE ALERTES ── -->
+<div class="page" id="page-alertes">
+  <div class="ph">
+    <div>
+      <div class="ph-eye">Surveillance</div>
+      <h1 class="ph-title">Alertes <span>de Stock</span></h1>
+      <p class="ph-meta">Produits nécessitant votre attention</p>
+    </div>
+  </div>
+  <div class="alert-list" id="alertList">
+    <div style="text-align:center;padding:2rem;color:var(--tm)"><span class="spinner"></span></div>
+  </div>
+</div>
+
+<!-- ── PAGE PARAMETRES ── -->
+<div class="page" id="page-parametres">
+  <div class="ph">
+    <div>
+      <div class="ph-eye">Configuration</div>
+      <h1 class="ph-title">Paramètres <span>Système</span></h1>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem">
+    <div class="tcard" style="padding:1.5rem">
+      <div class="ttitle" style="margin-bottom:1rem">🗄️ Base de données</div>
+      <div style="display:flex;flex-direction:column;gap:.6rem;font-size:.88rem">
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tm)">Hôte</span><strong id="pHost">—</strong></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tm)">Base</span><strong>agristock</strong></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tm)">Statut</span><span class="chip cg" id="pStatus">En ligne</span></div>
+      </div>
+    </div>
+    <div class="tcard" style="padding:1.5rem">
+      <div class="ttitle" style="margin-bottom:1rem">📊 Résumé global</div>
+      <div style="display:flex;flex-direction:column;gap:.6rem;font-size:.88rem">
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tm)">Total produits</span><strong id="pTotal">—</strong></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tm)">Valeur stock</span><strong id="pValeur">—</strong></div>
+        <div style="display:flex;justify-content:space-between"><span style="color:var(--tm)">Alertes actives</span><strong id="pAlertes" style="color:var(--a600)">—</strong></div>
+      </div>
+    </div>
+    <div class="tcard" style="padding:1.5rem">
+      <div class="ttitle" style="margin-bottom:1rem">🔧 Actions</div>
+      <div style="display:flex;flex-direction:column;gap:.6rem">
+        <button class="btn btn-outline" onclick="loadAll()">↺ Synchroniser les données</button>
+        <button class="btn btn-outline" onclick="exportCSV()">⬇ Exporter l'inventaire CSV</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<!-- ═══════════ MODAL AJOUT PRODUIT ═══════════ -->
+<div class="overlay" id="ovAdd" onclick="closeOuter(event,'ovAdd')">
+  <div class="modal">
+    <div class="modal-hd">
+      <div class="modal-hd-ico" style="background:var(--g100)">🌱</div>
+      <div><div class="modal-title">Nouveau produit</div><div class="modal-sub">Ajouter à l'inventaire</div></div>
+    </div>
+    <div class="fg">
+      <div class="fg-g"><label class="fg-lbl">Référence <em>*</em></label><input class="fi" id="aRef" placeholder="SEM-010"/></div>
+      <div class="fg-g"><label class="fg-lbl">Catégorie <em>*</em></label><select class="fs" id="aCat"></select></div>
+      <div class="fg-g full"><label class="fg-lbl">Nom du produit <em>*</em></label><input class="fi" id="aNom" placeholder="Nom complet"/></div>
+      <div class="fg-g"><label class="fg-lbl">Quantité initiale</label><input class="fi" id="aQty" type="number" value="0" min="0"/></div>
+      <div class="fg-g"><label class="fg-lbl">Unité</label><input class="fi" id="aUnite" value="unité"/></div>
+      <div class="fg-g"><label class="fg-lbl">Prix unitaire (FCFA) <em>*</em></label><input class="fi" id="aPrix" type="number" value="0" min="0" step="50"/></div>
+      <div class="fg-g"><label class="fg-lbl">Seuil d'alerte</label><input class="fi" id="aSeuil" type="number" value="10" min="0"/></div>
+      <div class="fg-g full"><label class="fg-lbl">Description</label><textarea class="ft" id="aDesc" placeholder="Notes facultatives…"></textarea></div>
+    </div>
+    <hr class="mdiv"/>
+    <div class="mft">
+      <button class="btn btn-outline" onclick="closeModal('ovAdd')">Annuler</button>
+      <button class="btn btn-primary" onclick="addProduit()">✔ Ajouter au stock</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ MODAL MOUVEMENT ═══════════ -->
+<div class="overlay" id="ovMov" onclick="closeOuter(event,'ovMov')">
+  <div class="modal">
+    <div class="modal-hd">
+      <div class="modal-hd-ico" id="movIco" style="background:var(--g100)">📥</div>
+      <div><div class="modal-title" id="movTitle">Entrée de stock</div><div class="modal-sub">Mise à jour de la quantité</div></div>
+    </div>
+    <div class="fg">
+      <div class="fg-g full">
+        <label class="fg-lbl">Produit <em>*</em></label>
+        <select class="fs" id="movProd" onchange="updateProdInfo()"></select>
+      </div>
+      <div class="fg-g full" id="prodInfoBox" style="display:none">
+        <div class="prod-info-box">
+          Stock actuel : <strong id="prodQtyCurrent">—</strong> — Seuil : <strong id="prodSeuilCurrent">—</strong>
+        </div>
+      </div>
+      <div class="fg-g"><label class="fg-lbl">Type <em>*</em></label>
+        <select class="fs" id="movType" onchange="updateMovTitle()">
+          <option value="ENTREE">📥 Entrée (réception)</option>
+          <option value="SORTIE">📤 Sortie (vente/utilisation)</option>
+        </select>
+      </div>
+      <div class="fg-g"><label class="fg-lbl">Quantité <em>*</em></label><input class="fi" id="movQty" type="number" value="1" min="1"/></div>
+      <div class="fg-g full"><label class="fg-lbl">Motif</label><input class="fi" id="movMotif" placeholder="Ex: Livraison fournisseur, Vente client…"/></div>
+    </div>
+    <hr class="mdiv"/>
+    <div class="mft">
+      <button class="btn btn-outline" onclick="closeModal('ovMov')">Annuler</button>
+      <button class="btn btn-primary" id="movSubmit" onclick="saveMouvement()">✔ Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"><span id="tIco"></span><span id="tMsg"></span></div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+let produits = [];
+let categories = [];
+let sortCol = -1, sortAsc = true;
+const API = '';   // Même origine : localhost:8080
+
+/* ═══════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  loadAll();
+  document.getElementById('pHost').textContent = location.hostname + ':8080';
+});
+
+async function loadAll() {
+  await loadCategories();
+  await loadProduits();
+}
+
+/* ═══════════════════════════════════════════════════
+   API CALLS
+═══════════════════════════════════════════════════ */
+async function loadCategories() {
+  try {
+    const r = await fetch(API + '/api/categories');
+    categories = await r.json();
+    populateCatSelects();
+  } catch(e) { console.error(e); }
+}
+
+async function loadProduits() {
+  try {
+    const r = await fetch(API + '/api/produits');
+    produits = await r.json();
+    renderInv(produits);
+    updateKPIs(produits);
+    document.getElementById('lastUpdate').textContent = 'Mise à jour : ' + new Date().toLocaleString('fr-FR');
+  } catch(e) {
+    toast('Erreur de connexion au serveur', '❌', 'err');
+  }
+}
+
+async function loadMouvements() {
+  document.getElementById('movBody').innerHTML = '<tr><td colspan="6" class="empty-td"><span class="spinner"></span></td></tr>';
+  try {
+    const r = await fetch(API + '/api/mouvements');
+    const data = await r.json();
+    renderMouvements(data);
+  } catch(e) { toast('Erreur chargement mouvements','❌','err'); }
+}
+
+async function loadStats() {
+  document.getElementById('statGrid').innerHTML = '<div style="text-align:center;padding:2rem;color:var(--tm)"><span class="spinner"></span></div>';
+  try {
+    const r = await fetch(API + '/api/stats');
+    const data = await r.json();
+    renderStats(data);
+  } catch(e) { toast('Erreur chargement stats','❌','err'); }
+}
+
+/* ═══════════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════════ */
+function goPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+
+  if (name === 'mouvements') loadMouvements();
+  if (name === 'stats')      loadStats();
+  if (name === 'categories') renderCategories();
+  if (name === 'alertes')    renderAlertes();
+  if (name === 'parametres') updateParamsPage();
+}
+
+/* ═══════════════════════════════════════════════════
+   INVENTAIRE — RENDU
+═══════════════════════════════════════════════════ */
+function catChip(nom) {
+  const m = {'Semences':'cg','Engrais':'ce','Pesticides':'cr','Matériel':'cb','Alimentation animale':'cv'};
+  return `<span class="chip ${m[nom]||'cg'}">${esc(nom)}</span>`;
+}
+
+function stockClass(qty, seuil) {
+  if (qty === 0)        return 'danger-row';
+  if (qty <= seuil)     return 'alert-row';
+  return '';
+}
+
+function qtyClass(qty, seuil) {
+  if (qty === 0)    return 'qty-bad';
+  if (qty <= seuil) return 'qty-warn';
+  return 'qty-ok';
+}
+
+function renderInv(data) {
+  const tb = document.getElementById('invBody');
+  document.getElementById('invCount').textContent = data.length + ' produit(s)';
+  const al = data.filter(p => p.quantite <= p.seuilAlerte).length;
+  const ab = document.getElementById('invAlerts');
+  if (al) { ab.textContent = '⚠ ' + al + ' alerte(s)'; ab.style.display = ''; }
+  else      ab.style.display = 'none';
+
+  if (!data.length) {
+    tb.innerHTML = '<tr><td colspan="8" class="empty-td"><span class="empty-ico">📭</span>Aucun produit trouvé</td></tr>';
+    return;
+  }
+
+  tb.innerHTML = data.map(p => {
+    const pct = Math.min(100, Math.round(p.quantite / Math.max(p.seuilAlerte * 2.5, 1) * 100));
+    const bc  = p.quantite === 0 ? 'bad' : p.quantite <= p.seuilAlerte ? 'warn' : '';
+    const alert = p.quantite === 0 ? '🔴 ' : p.quantite <= p.seuilAlerte ? '⚠ ' : '';
+    return `<tr class="${stockClass(p.quantite, p.seuilAlerte)}">
+      <td><span class="ref-tag">${esc(p.reference)}</span></td>
+      <td><span class="pname">${alert}${esc(p.nom)}</span></td>
+      <td>${catChip(p.categorieNom)}</td>
+      <td style="text-align:center"><span class="${qtyClass(p.quantite, p.seuilAlerte)}">${p.quantite}</span></td>
+      <td style="color:var(--tm)">${esc(p.unite)}</td>
+      <td style="text-align:right;font-weight:700">${p.prixUnitaire.toLocaleString('fr-FR')} F</td>
+      <td>
+        <div class="bar-wrap">
+          <div class="bar"><div class="bar-f ${bc}" style="width:${pct}%"></div></div>
+          <span class="bar-lbl">/${p.seuilAlerte}</span>
+        </div>
+      </td>
+      <td>
+        <div class="act-btns">
+          <button class="ico-btn mov" onclick="openMovModal(${p.id},'ENTREE')" title="Entrée stock">📥</button>
+          <button class="ico-btn mov" onclick="openMovModal(${p.id},'SORTIE')" title="Sortie stock">📤</button>
+          <button class="ico-btn del" onclick="deleteProduit(${p.id},'${esc(p.nom)}')" title="Supprimer">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════════
+   KPI
+═══════════════════════════════════════════════════ */
+function updateKPIs(data) {
+  document.getElementById('kpiTotal').textContent   = data.length;
+  document.getElementById('kpiValeur').textContent  = data.reduce((s,p) => s + p.quantite * p.prixUnitaire, 0).toLocaleString('fr-FR') + ' F';
+  const al = data.filter(p => p.quantite <= p.seuilAlerte).length;
+  document.getElementById('kpiAlertes').textContent = al;
+  document.getElementById('kpiCats').textContent    = new Set(data.map(p => p.categorieNom)).size;
+  document.getElementById('navBadge').textContent   = al;
+}
+
+/* ═══════════════════════════════════════════════════
+   FILTRE INVENTAIRE
+═══════════════════════════════════════════════════ */
+function filterInv() {
+  const kw  = document.getElementById('searchInv').value.toLowerCase();
+  const cat = document.getElementById('catFilterInv').value;
+  const st  = document.getElementById('stockFilterInv').value;
+  const f = produits.filter(p => {
+    const mk = !kw || p.nom.toLowerCase().includes(kw) || p.reference.toLowerCase().includes(kw) || p.categorieNom.toLowerCase().includes(kw);
+    const mc = !cat || p.categorieNom === cat;
+    const ms = !st
+      || (st==='danger' && (p.quantite===0 || p.quantite<=p.seuilAlerte*0.5))
+      || (st==='warn'   && p.quantite>0 && p.quantite<=p.seuilAlerte)
+      || (st==='ok'     && p.quantite>p.seuilAlerte);
+    return mk && mc && ms;
+  });
+  renderInv(f);
+}
+
+function resetInv() {
+  ['searchInv','catFilterInv','stockFilterInv'].forEach(id => document.getElementById(id).value = '');
+  renderInv(produits);
+}
+
+/* ═══════════════════════════════════════════════════
+   TRI
+═══════════════════════════════════════════════════ */
+function sortInv(col) {
+  sortAsc = sortCol === col ? !sortAsc : true; sortCol = col;
+  const keys = ['reference','nom','categorieNom','quantite','unite','prixUnitaire'];
+  const k = keys[col];
+  produits.sort((a,b) => {
+    let va=a[k], vb=b[k];
+    if (typeof va==='string') { va=va.toLowerCase(); vb=vb.toLowerCase(); }
+    return sortAsc ? (va<vb?-1:va>vb?1:0) : (va>vb?-1:va<vb?1:0);
+  });
+  filterInv();
+}
+
+/* ═══════════════════════════════════════════════════
+   AJOUTER PRODUIT
+═══════════════════════════════════════════════════ */
+function openAddModal() { openModal('ovAdd'); }
+
+async function addProduit() {
+  const ref   = document.getElementById('aRef').value.trim();
+  const nom   = document.getElementById('aNom').value.trim();
+  const prix  = parseFloat(document.getElementById('aPrix').value);
+  const catEl = document.getElementById('aCat');
+  const catId = parseInt(catEl.value);
+
+  if (!ref || !nom || isNaN(prix) || prix < 0 || !catId)
+    return toast('Référence, Nom, Catégorie et Prix sont obligatoires','❌','err');
+
+  const body = {
+    reference: ref, nom, categorieId: catId,
+    quantite: parseInt(document.getElementById('aQty').value)||0,
+    prixUnitaire: prix,
+    unite: document.getElementById('aUnite').value.trim()||'unité',
+    seuilAlerte: parseInt(document.getElementById('aSeuil').value)||10,
+    description: document.getElementById('aDesc').value.trim()
+  };
+
+  try {
+    const r = await fetch(API+'/api/produits', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    const d = await r.json();
+    if (d.success) {
+      closeModal('ovAdd');
+      await loadProduits();
+      toast(`Produit « ${nom} » ajouté !`,'✅','');
+      ['aRef','aNom','aDesc'].forEach(id=>document.getElementById(id).value='');
+      ['aQty','aPrix'].forEach(id=>document.getElementById(id).value='0');
+      document.getElementById('aSeuil').value='10';
+      document.getElementById('aUnite').value='unité';
+    } else { toast('Erreur lors de l\'ajout','❌','err'); }
+  } catch(e) { toast('Erreur serveur','❌','err'); }
+}
+
+/* ═══════════════════════════════════════════════════
+   SUPPRIMER PRODUIT
+═══════════════════════════════════════════════════ */
+async function deleteProduit(id, nom) {
+  if (!confirm(`Supprimer « ${nom} » ?\nCette action est irréversible.`)) return;
+  try {
+    const r = await fetch(API+'/api/produits/'+id, {method:'DELETE'});
+    const d = await r.json();
+    if (d.success) { await loadProduits(); toast(`« ${nom} » supprimé`,'🗑',''); }
+    else toast('Erreur suppression','❌','err');
+  } catch(e) { toast('Erreur serveur','❌','err'); }
+}
+
+/* ═══════════════════════════════════════════════════
+   MOUVEMENTS
+═══════════════════════════════════════════════════ */
+function openMovModal(produitId, type) {
+  document.getElementById('movType').value = type || 'ENTREE';
+  updateMovTitle();
+  if (produitId) {
+    document.getElementById('movProd').value = produitId;
+    updateProdInfo();
+  }
+  openModal('ovMov');
+}
+
+function updateMovTitle() {
+  const type = document.getElementById('movType').value;
+  const isE  = type === 'ENTREE';
+  document.getElementById('movTitle').textContent = isE ? 'Entrée de stock' : 'Sortie de stock';
+  document.getElementById('movIco').textContent   = isE ? '📥' : '📤';
+  document.getElementById('movIco').style.background = isE ? 'var(--g100)' : 'var(--a50)';
+  document.getElementById('movSubmit').className  = isE ? 'btn btn-primary' : 'btn btn-amber';
+}
+
+function updateProdInfo() {
+  const id = parseInt(document.getElementById('movProd').value);
+  const p  = produits.find(x => x.id === id);
+  if (!p) { document.getElementById('prodInfoBox').style.display='none'; return; }
+  document.getElementById('prodInfoBox').style.display = '';
+  document.getElementById('prodQtyCurrent').textContent = p.quantite + ' ' + p.unite;
+  document.getElementById('prodSeuilCurrent').textContent = p.seuilAlerte + ' ' + p.unite;
+}
+
+async function saveMouvement() {
+  const produitId = parseInt(document.getElementById('movProd').value);
+  const type      = document.getElementById('movType').value;
+  const quantite  = parseInt(document.getElementById('movQty').value);
+  const motif     = document.getElementById('movMotif').value.trim();
+
+  if (!produitId || !quantite || quantite < 1)
+    return toast('Sélectionnez un produit et une quantité valide','❌','err');
+
+  // Vérification sortie > stock
+  const p = produits.find(x => x.id === produitId);
+  if (type === 'SORTIE' && p && quantite > p.quantite)
+    return toast(`Stock insuffisant ! Disponible : ${p.quantite} ${p.unite}`,'⚠️','warn');
+
+  try {
+    const r = await fetch(API+'/api/mouvements', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({produitId, type, quantite, motif})
+    });
+    const d = await r.json();
+    if (d.success) {
+      closeModal('ovMov');
+      await loadProduits();
+      if (document.getElementById('page-mouvements').classList.contains('active')) loadMouvements();
+      const label = type==='ENTREE' ? `+${quantite} ajouté(s)` : `-${quantite} sorti(s)`;
+      toast(`Mouvement enregistré (${label})`,'✅','');
+      document.getElementById('movQty').value = '1';
+      document.getElementById('movMotif').value = '';
+    } else toast('Erreur enregistrement','❌','err');
+  } catch(e) { toast('Erreur serveur','❌','err'); }
+}
+
+function renderMouvements(data) {
+  const tb = document.getElementById('movBody');
+  if (!data.length) {
+    tb.innerHTML = '<tr><td colspan="6" class="empty-td"><span class="empty-ico">📋</span>Aucun mouvement enregistré</td></tr>';
+    return;
+  }
+  tb.innerHTML = data.map(m => {
+    const d = new Date(m.date).toLocaleString('fr-FR');
+    const badge = m.type === 'ENTREE'
+      ? `<span class="mov-type-e">📥 ENTRÉE</span>`
+      : `<span class="mov-type-s">📤 SORTIE</span>`;
+    const qty = m.type === 'ENTREE'
+      ? `<span style="color:var(--g600);font-weight:800">+${m.quantite}</span>`
+      : `<span style="color:var(--r600);font-weight:800">-${m.quantite}</span>`;
+    return `<tr>
+      <td style="color:var(--tm);font-size:.8rem">${d}</td>
+      <td><span class="pname">${esc(m.produitNom)}</span></td>
+      <td>${badge}</td>
+      <td style="text-align:center">${qty}</td>
+      <td style="color:var(--tm)">${esc(m.unite)}</td>
+      <td style="color:var(--tm);font-size:.82rem">${esc(m.motif||'—')}</td>
+    </tr>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════════
+   STATISTIQUES
+═══════════════════════════════════════════════════ */
+function renderStats(data) {
+  if (!data.length) {
+    document.getElementById('statGrid').innerHTML = '<div style="text-align:center;padding:2rem;color:var(--tm)">Aucune donnée disponible</div>';
+    return;
+  }
+
+  const maxSorties  = Math.max(...data.map(d=>d.totalSorties), 1);
+  const maxEntrees  = Math.max(...data.map(d=>d.totalEntrees), 1);
+  const valeurParCat = {};
+  data.forEach(d => {
+    valeurParCat[d.categorie] = (valeurParCat[d.categorie]||0) + d.quantite * d.prixUnitaire;
+  });
+  const maxVal = Math.max(...Object.values(valeurParCat), 1);
+
+  document.getElementById('statGrid').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-title">📤 Top sorties (produits les + vendus/utilisés)</div>
+      ${data.slice(0,8).map(d=>`
+        <div class="stat-row">
+          <div class="stat-name">${esc(d.nom)}</div>
+          <div class="stat-bar-wrap">
+            <div class="stat-bar"><div class="stat-bar-f" style="width:${Math.round(d.totalSorties/maxSorties*100)}%;background:var(--r400)"></div></div>
+            <div class="stat-num">${d.totalSorties}</div>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-title">📥 Top entrées (produits les + réapprovisionnés)</div>
+      ${data.slice(0,8).map(d=>`
+        <div class="stat-row">
+          <div class="stat-name">${esc(d.nom)}</div>
+          <div class="stat-bar-wrap">
+            <div class="stat-bar"><div class="stat-bar-f" style="width:${Math.round(d.totalEntrees/maxEntrees*100)}%"></div></div>
+            <div class="stat-num">${d.totalEntrees}</div>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-title">💰 Valeur du stock par catégorie</div>
+      ${Object.entries(valeurParCat).map(([cat,val])=>`
+        <div class="stat-row">
+          <div class="stat-name">${esc(cat)}</div>
+          <div class="stat-bar-wrap">
+            <div class="stat-bar"><div class="stat-bar-f" style="width:${Math.round(val/maxVal*100)}%;background:var(--b400)"></div></div>
+            <div class="stat-num" style="width:90px;font-size:.75rem">${val.toLocaleString('fr-FR')} F</div>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-title">📦 État des stocks</div>
+      ${[
+        {label:'🟢 Stock normal',  count:data.filter(d=>d.quantite>d.seuilAlerte).length,  color:'var(--g400)'},
+        {label:'🟡 Stock bas',     count:data.filter(d=>d.quantite>0&&d.quantite<=d.seuilAlerte).length, color:'var(--a400)'},
+        {label:'🔴 Épuisé',        count:data.filter(d=>d.quantite===0).length,             color:'var(--r400)'},
+      ].map(s=>`
+        <div class="stat-row">
+          <div class="stat-name">${s.label}</div>
+          <div class="stat-bar-wrap">
+            <div class="stat-bar"><div class="stat-bar-f" style="width:${Math.round(s.count/data.length*100)}%;background:${s.color}"></div></div>
+            <div class="stat-num">${s.count}</div>
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+/* ═══════════════════════════════════════════════════
+   CATEGORIES
+═══════════════════════════════════════════════════ */
+const catIcons = {'Semences':'🌱','Engrais':'💧','Pesticides':'🧪','Matériel':'🔧','Alimentation animale':'🐄'};
+const catColors = {'Semences':'cg','Engrais':'ce','Pesticides':'cr','Matériel':'cb','Alimentation animale':'cv'};
+
+function renderCategories() {
+  const counts = {};
+  const valeurs = {};
+  produits.forEach(p => {
+    counts[p.categorieNom]  = (counts[p.categorieNom]||0)+1;
+    valeurs[p.categorieNom] = (valeurs[p.categorieNom]||0)+(p.quantite*p.prixUnitaire);
+  });
+
+  document.getElementById('catGrid').innerHTML = categories.map(c => `
+    <div class="cat-card">
+      <div class="cat-card-ico">${catIcons[c.nom]||'📦'}</div>
+      <div class="cat-card-name">${esc(c.nom)}</div>
+      <div class="cat-card-count">${counts[c.nom]||0} produit(s)</div>
+      <div class="cat-card-val">${(valeurs[c.nom]||0).toLocaleString('fr-FR')} F</div>
+      <div style="margin-top:.5rem"><span class="chip ${catColors[c.nom]||'cg'}">${esc(c.nom)}</span></div>
+    </div>`).join('');
+}
+
+/* ═══════════════════════════════════════════════════
+   ALERTES
+═══════════════════════════════════════════════════ */
+function renderAlertes() {
+  const alerts = produits
+    .filter(p => p.quantite <= p.seuilAlerte)
+    .sort((a,b) => a.quantite - b.quantite);
+
+  const el = document.getElementById('alertList');
+  if (!alerts.length) {
+    el.innerHTML = `<div style="text-align:center;padding:3rem;color:var(--tm)">
+      <div style="font-size:3rem;margin-bottom:.75rem">✅</div>
+      <div style="font-weight:600">Aucune alerte ! Tous les stocks sont normaux.</div>
+    </div>`;
+    return;
+  }
+
+  el.innerHTML = alerts.map(p => {
+    const critical = p.quantite === 0;
+    return `<div class="alert-item ${critical?'critical':'warning'}">
+      <div class="alert-ico2" style="background:${critical?'var(--r50)':'var(--a50)'}">
+        ${critical?'🔴':'⚠️'}
+      </div>
+      <div class="alert-body">
+        <div class="alert-name">${esc(p.nom)} <span style="font-family:monospace;font-size:.78rem;color:var(--tm)">${esc(p.reference)}</span></div>
+        <div class="alert-detail">
+          ${critical?'<strong style="color:var(--r600)">ÉPUISÉ</strong>':'Stock bas'} —
+          Quantité actuelle : <strong>${p.quantite} ${esc(p.unite)}</strong> /
+          Seuil : <strong>${p.seuilAlerte} ${esc(p.unite)}</strong> —
+          Catégorie : ${esc(p.categorieNom)}
+        </div>
+      </div>
+      <div class="alert-action">
+        <button class="btn btn-ghost btn-sm" onclick="openMovModal(${p.id},'ENTREE')">📥 Réapprovisionner</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════════
+   PARAMETRES
+═══════════════════════════════════════════════════ */
+function updateParamsPage() {
+  document.getElementById('pTotal').textContent   = produits.length;
+  document.getElementById('pValeur').textContent  = produits.reduce((s,p)=>s+p.quantite*p.prixUnitaire,0).toLocaleString('fr-FR')+' F';
+  document.getElementById('pAlertes').textContent = produits.filter(p=>p.quantite<=p.seuilAlerte).length;
+}
+
+/* ═══════════════════════════════════════════════════
+   EXPORT CSV
+═══════════════════════════════════════════════════ */
+function exportCSV() {
+  const hdr = ['Référence','Nom','Catégorie','Quantité','Unité','Prix (FCFA)','Seuil'].join(';');
+  const rows = produits.map(p=>[p.reference,p.nom,p.categorieNom,p.quantite,p.unite,p.prixUnitaire,p.seuilAlerte].join(';'));
+  const blob = new Blob(['\uFEFF'+hdr+'\n'+rows.join('\n')],{type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'inventaire-agristock.csv';
+  a.click();
+  toast('Export CSV téléchargé !','📥','');
+}
+
+/* ═══════════════════════════════════════════════════
+   SELECTS DYNAMIQUES
+═══════════════════════════════════════════════════ */
+function populateCatSelects() {
+  // Filtre inventaire
+  const cf = document.getElementById('catFilterInv');
+  cf.innerHTML = '<option value="">Toutes catégories</option>';
+  categories.forEach(c => {
+    cf.innerHTML += `<option value="${esc(c.nom)}">${esc(c.nom)}</option>`;
+  });
+
+  // Modal ajout
+  const ac = document.getElementById('aCat');
+  ac.innerHTML = '<option value="">-- Choisir --</option>';
+  categories.forEach(c => {
+    ac.innerHTML += `<option value="${c.id}">${esc(c.nom)}</option>`;
+  });
+
+  // Modal mouvement
+  populateMovProd();
+}
+
+function populateMovProd() {
+  const mp = document.getElementById('movProd');
+  mp.innerHTML = '<option value="">-- Choisir un produit --</option>';
+  produits.forEach(p => {
+    mp.innerHTML += `<option value="${p.id}">[${esc(p.reference)}] ${esc(p.nom)} (stock: ${p.quantite})</option>`;
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   MODAL HELPERS
+═══════════════════════════════════════════════════ */
+function openModal(id)  {
+  document.getElementById(id).classList.add('open');
+  if (id === 'ovMov') populateMovProd();
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeOuter(e,id) { if(e.target.id===id) closeModal(id); }
+
+/* ═══════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════ */
+function toast(msg, ico, type) {
+  const t = document.getElementById('toast');
+  document.getElementById('tIco').textContent = ico;
+  document.getElementById('tMsg').textContent = msg;
+  t.className = 'toast' + (type==='err'?' err':type==='warn'?' warn':'');
+  void t.offsetWidth;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3500);
+}
+
+/* ═══════════════════════════════════════════════════
+   UTILS
+═══════════════════════════════════════════════════ */
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
